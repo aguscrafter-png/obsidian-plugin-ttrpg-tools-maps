@@ -383,6 +383,11 @@ function normalizeDrawingStyle(input: unknown): DrawingStyle {
   if (typeof s.label === "string") style.label = s.label;
   if (typeof s.arrowEnd === "boolean") style.arrowEnd = s.arrowEnd;
   if (typeof s.distanceLabel === "boolean") style.distanceLabel = s.distanceLabel;
+  if (typeof s.regionLink === "string" && s.regionLink.trim()) style.regionLink = s.regionLink.trim();
+  if (typeof s.regionTooltip === "string" && s.regionTooltip.trim()) {
+    style.regionTooltip = s.regionTooltip.trim();
+  }
+  if (typeof s.regionHoverPreview === "boolean") style.regionHoverPreview = s.regionHoverPreview;
   return style;
 }
 

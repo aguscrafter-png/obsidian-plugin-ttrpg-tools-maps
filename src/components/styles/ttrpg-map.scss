@@ -204,6 +204,16 @@
       vector-effect: non-scaling-stroke;
       pointer-events: auto;
     }
+
+    &__link {
+      cursor: pointer;
+      pointer-events: auto;
+    }
+
+    &__link:hover .zm-draw__shape,
+    &__link:focus .zm-draw__shape {
+      filter: brightness(1.18);
+    }
   }
 
   .zm-text {

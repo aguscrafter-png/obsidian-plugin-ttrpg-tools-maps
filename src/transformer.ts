@@ -1,9 +1,9 @@
-/*
+﻿/*
  * Portions of this file are ported from:
  *   zoom-map by Jareika
  *   https://github.com/Jareika/zoom-map
  *   Commit: da748dbcca9247ef26cf596b9e64b0b552fdb175
- *   MIT License — Copyright (c) 2025 Jareika
+ *   MIT License â€” Copyright (c) 2025 Jareika
  */
 
 import path from "node:path";
@@ -12,6 +12,7 @@ import type { PluggableList, Plugin } from "unified";
 import type { Root as HastRoot, Element, ElementContent, RootContent, Text } from "hast";
 import type { VFile } from "vfile";
 import { visit } from "unist-util-visit";
+import { resolveRelative } from "@quartz-community/utils";
 import type { QuartzTransformerPlugin, BuildCtx } from "@quartz-community/types";
 import type {
   ResolvedImageRef,
@@ -63,7 +64,15 @@ export const TTRPGMapTransformer: QuartzTransformerPlugin<Partial<TransformerOpt
           for (let i = 0; i < hits.length; i += 1) {
             const hit = hits[i]!;
             resolved.push(
-              await resolveMapBlock(ctx, options, hit.codeText, i, source, sourceFilePath),
+              await resolveMapBlock(
+                ctx,
+                options,
+                hit.codeText,
+                i,
+                source,
+                sourceFilePath,
+                String(file.data.slug ?? ""),
+              ),
             );
           }
 
@@ -179,6 +188,7 @@ async function resolveMapBlock(
   index: number,
   source: string,
   sourceFilePath: string,
+  sourceSlug: string,
 ): Promise<ResolvedMap> {
   const yaml = parseZoomMapYaml(codeText);
   if (yaml === null) {
@@ -209,6 +219,7 @@ async function resolveMapBlock(
   }
 
   const resolvedImageUrls = await buildResolvedImageUrls(ctx, yaml, data, sourceFilePath);
+  resolveDrawingRegionLinks(ctx, data, sourceSlug);
 
   return {
     index,
@@ -218,6 +229,46 @@ async function resolveMapBlock(
     resolvedImageUrls,
     error,
   };
+}
+
+/** Resolve Obsidian zoom-map region links to Quartz page-relative URLs.
+ * Ambiguous short names are deliberately left unresolved rather than linking to the wrong note.
+ */
+function resolveDrawingRegionLinks(
+  ctx: BuildCtx,
+  data: TTRPGMapData | null,
+  sourceSlug: string,
+): void {
+  if (!data?.drawings?.length || !sourceSlug || !Array.isArray(ctx.allSlugs)) return;
+
+  for (const drawing of data.drawings) {
+    const style = drawing?.style;
+    if (!style?.regionLink || style.regionHref) continue;
+
+    const raw = style.regionLink.trim().replace(/^\[\[/, "").replace(/\]\]$/, "");
+    const [rawPath, ...anchorParts] = raw.split("#");
+    const wanted = (rawPath || "").replace(/\.(md|markdown)$/i, "").replace(/^\/+|\/+$/g, "");
+    if (!wanted) continue;
+
+    const normalized = wanted.toLowerCase();
+    const exact = ctx.allSlugs.filter((slug) =>
+      slug.replace(/\.(md|markdown)$/i, "").toLowerCase() === normalized,
+    );
+    const candidates = exact.length
+      ? exact
+      : ctx.allSlugs.filter((slug) => {
+          const parts = slug.toLowerCase().split("/");
+          const last = parts.at(-1);
+          const parent = parts.at(-2);
+          return last === normalized || (last === "index" && parent === normalized);
+        });
+
+    // Do not guess when a short note name matches more than one page.
+    if (candidates.length !== 1) continue;
+
+    const relativeUrl = resolveRelative(sourceSlug as never, candidates[0] as never);
+    style.regionHref = `${relativeUrl}${anchorParts.length ? `#${anchorParts.join("#")}` : ""}`;
+  }
 }
 
 function makeErrorMap(index: number, error: ResolveError): ResolvedMap {
@@ -352,3 +403,4 @@ function buildPlaceholder(resolved: ResolvedMap): Element {
     children: [],
   };
 }
+

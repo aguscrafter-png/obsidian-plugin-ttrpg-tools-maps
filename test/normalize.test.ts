@@ -244,6 +244,37 @@ describe("normalizeMarkerData", () => {
       expect(result?.drawings?.[3]?.kind).toBe("polyline");
     });
 
+    it("preserves region interaction metadata", () => {
+      const result = normalizeMarkerData({
+        drawLayers: [{ id: "dl1", name: "Layer 1", visible: true }],
+        drawings: [
+          {
+            id: "region-ascus",
+            layerId: "dl1",
+            kind: "polygon",
+            polygon: [
+              { x: 0.1, y: 0.1 },
+              { x: 0.9, y: 0.1 },
+              { x: 0.5, y: 0.9 },
+            ],
+            style: {
+              strokeColor: "#ff0000",
+              strokeWidth: 2,
+              regionLink: "Ascus",
+              regionTooltip: "Reino de Ascus",
+              regionHoverPreview: true,
+            },
+          },
+        ],
+      });
+
+      expect(result?.drawings?.[0]?.style).toMatchObject({
+        regionLink: "Ascus",
+        regionTooltip: "Reino de Ascus",
+        regionHoverPreview: true,
+      });
+    });
+
     it("drops drawings with missing or invalid geometry", () => {
       const result = normalizeMarkerData({
         drawLayers: [{ id: "dl1", name: "Layer 1", visible: true }],

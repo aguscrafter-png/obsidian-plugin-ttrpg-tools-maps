@@ -889,10 +889,27 @@
         if (layer?.boundBase && this.activeBase && layer.boundBase !== this.activeBase) continue;
 
         const style = drawing.style || {};
-        const shapeEl = buildDrawingShape(svg, defs, drawing, style, this.imgW, this.imgH);
-        if (!shapeEl) continue;
+        const regionHref = typeof style.regionHref === "string" ? style.regionHref : "";
+        const regionTooltip = typeof style.regionTooltip === "string" ? style.regionTooltip : "";
+        const showRegionTooltip = Boolean(regionTooltip || (style.regionHoverPreview && style.regionLink));
+        const shapeParent = regionHref ? createSvgEl(svg, "a", "zm-draw__link") : svg;
+        if (regionHref) {
+          shapeParent.setAttribute("href", regionHref);
+          shapeParent.setAttribute("class", "zm-draw__link");
+          shapeParent.setAttribute("aria-label", regionTooltip || style.regionLink || "Open linked region");
+          shapeParent.setAttribute("role", "link");
+        }
+        const shapeEl = buildDrawingShape(shapeParent, defs, drawing, style, this.imgW, this.imgH);
+        if (!shapeEl) {
+          if (regionHref) shapeParent.remove();
+          continue;
+        }
         shapeEl.setAttribute("class", "zm-draw__shape");
         applyDrawingStyle(shapeEl, defs, drawing, style);
+        if (showRegionTooltip) {
+          const title = createSvgEl(shapeEl, "title");
+          title.textContent = regionTooltip || style.regionLink || "";
+        }
 
         if (style.label) {
           const pos = drawingLabelPosition(drawing, this.imgW, this.imgH);

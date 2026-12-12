@@ -157,6 +157,14 @@ export interface DrawingStyle {
   label?: string;
   arrowEnd?: boolean;
   distanceLabel?: boolean;
+  /** Destination note for an interactive map region (Obsidian zoom-map metadata). */
+  regionLink?: string;
+  /** Optional text shown when hovering an interactive region. */
+  regionTooltip?: string;
+  /** Enables hover information for a region with a link or tooltip. */
+  regionHoverPreview?: boolean;
+  /** Quartz-relative URL resolved at build time from regionLink. */
+  regionHref?: string;
 }
 
 export interface Drawing {
